@@ -14,7 +14,7 @@ Show a DataFrame as an interactive table on the canvas.
 
 - `variable_name`: name of a DataFrame in the current namespace
 - `title`: display title for the table header
-- Position is auto-calculated below existing nodes
+- Position is auto-calculated: nodes flow in creation order inside the visible area (see Positioning)
 
 **Workflow:**
 1. Use `run_code` to create/transform a DataFrame
@@ -81,26 +81,31 @@ Full details for one node — including chart code, table columns, or text conte
 
 Canvas uses stable absolute coordinates. The user's pan does NOT shift the coordinate system — `(x, y)` always refers to the same spot.
 
-**Default:** omit `x` / `y` on `create_table` / `create_chart` / `create_text`. Nodes auto-stack below existing content with the right gaps.
+**Default:** omit `x` / `y` on `create_table` / `create_chart` / `create_text`. Auto-layout places nodes in the order you create them, flowing left-to-right and wrapping downward inside the area the user can currently see (never under a sidebar). That makes creation order the reading order, so **create a headline first, then the evidence, then the detail, then the takeaway.**
 
-Pass explicit coordinates only when you're laying out side-by-side dashboards and need a reference frame — call `find_canvas_nodes` first to read the relevant nearby nodes' positions.
+- Each `group` is a section: a band of rows, stacked under the previous group with a wider gap. One group per analysis keeps two analyses visibly apart.
+- The first text node of a group is its headline and is widened to the group's full width.
+- Short two-line texts (`"Total revenue\n$3.7M"`) are stat cards: 220px wide, and consecutive ones sit side by side.
+- Existing nodes (the user's own, earlier turns) are never overlapped; a section that would collide moves below them.
+- Widths close to a whole number of columns snap to the grid (720 → 696 = two columns), and nothing is wider than the visible area.
 
-Default node sizes: Table = 400×300px, Chart = 640×400px, Text = 320×auto.
+Pass explicit coordinates only when you need an arrangement the flow cannot produce — call `find_canvas_nodes` first to read the relevant nearby nodes' positions.
+
+Default node sizes: Table = 340 wide × (56 + 24 per row, max 480) tall, Chart = 340×280 (hero: 696 wide), Text = 340 wide (220 for stat cards) × height of the wrapped text. Gaps: 16px between nodes, 48px between groups.
 
 ## Layout Principles
 
-Arrange artifacts so the canvas reads like a narrative — left-to-right or top-to-bottom.
+Arrange artifacts so the canvas reads like a narrative — left-to-right, top-to-bottom.
 
-- Text nodes are signposts: place them near or overlapping the artifacts they explain
-- Label text nodes can overlap the top edge of a chart/table to title it
-- ~40px gap between data artifacts (tables, charts)
-- New artifacts go below existing ones with a 50px vertical gap
-- Keep things in a reasonable area — don't sprawl
+- Lead each group with one headline text node: the finding in one or two lines
+- Put the chart that proves it next, then the table behind the chart, then a takeaway
+- Text nodes are signposts: a text node created right after a chart reads as its caption
+- Keep things in a reasonable area — don't sprawl; let the flow do the packing
 
 **How many artifacts:**
 - Single question, simple answer → 1 chart or 1 table + a text label
-- "Analyze this data" → table + chart + insight text guiding the narrative
-- Comparison → 2+ charts with label text per chart
+- "Analyze this data" → headline + table + chart + insight text guiding the narrative
+- Comparison → one group per thing compared, each with its own headline, chart and table
 - Deep dive → multiple chart types showing different facets + connecting narrative text
 
 ## Text Insights
