@@ -5,7 +5,37 @@ description: Writing Observable Plot chart code for the OP App canvas. Use this 
 
 # Observable Plot Chart Creation
 
-Write JavaScript chart code for the OP App canvas. The code is passed as a string to the `create_chart` tool and executed on the frontend — do NOT attempt to run it yourself.
+Charts on the OP App canvas are described in one of two ways. **Decide this first.**
+
+## Spec or code?
+
+**Use `spec`** whenever the chart is one mark on one DataFrame: bar (vertical or horizontal), stacked or grouped bar, line, area, scatter, histogram, with an optional series column, aggregate, sort and small multiples. Pass it to `create_chart` / `edit_chart` as `spec`:
+
+```json
+{"mark": "bar", "x": "region", "y": "revenue", "color": "segment", "aggregate": "sum", "sort": "descending"}
+```
+
+| key | values |
+|-----|--------|
+| `mark` | `bar` (default), `stacked-bar`, `grouped-bar`, `line`, `area`, `stacked-area`, `dot`, `histogram` |
+| `horizontal` | `true` for left→right bars (bar / stacked-bar); use for long category labels |
+| `x`, `y` | column names, exactly as in the DataFrame. without `y` the chart counts rows per `x`; `histogram` needs only `x` |
+| `color` | series column (optional). Single-series bars are coloured by `x` automatically |
+| `aggregate` | `sum`, `count`, `mean`, `min`, `max`, `median` — aggregates `y` per `x` (and `color`) |
+| `sort` | `ascending` / `descending` by value. Omit for time or ordinal axes |
+| `facetX`, `facetY` | small-multiple columns (optional) |
+
+The canvas draws a spec with the same rules as the patterns below — categorical colour, a legend when `color` is set, `tip: true` tooltips, a zero baseline, a grid on the value axis, a time axis for date columns, automatic tick rotation, and categories in DataFrame row order unless `sort` is set (so order the DataFrame the way the axis should read). **The user can keep editing it** in the chart dock — type, axes, series, sort — without asking you. That is the point: a spec chart stays theirs. When you convert a code chart to a spec, say only what genuinely cannot carry over (custom domains, extra marks, annotations); tooltips and the baseline do.
+
+**Use `code`** only for what a spec cannot say: several marks (bars + a target line, dots + a trend), custom domains or orderings, annotations and reference lines, heatmaps / cells, dual encodings, computed accessors. A code chart shows the user an "Ask the agent" set of chips instead of a builder, so every structural change comes back to you.
+
+**Labels, number format and the legend go in `appearance`**, not in the code or the spec: `{"x_label": "…", "y_label": "% returned", "format": "percent" | "currency" | "compact", "legend": false}`. The user edits the same fields in the dock and they survive any later rewrite of the chart. If you also set `label`/`tickFormat` in code, `appearance` wins at render time.
+
+**Editing an existing chart:** `op.canvas.get(node_id)` returns `mode` (`spec` / `code` / `blank`), `spec`, `appearance`, `columns` and `rows`. Edit a spec chart with a whole new `spec`; edit a code chart with `code`, or give it a `spec` when the user asks to make it editable (say what the spec could not keep). Writing one clears the other; never pass both.
+
+---
+
+The rest of this skill is about writing `code`. The code is passed as a string to the `create_chart` tool and executed on the frontend — do NOT attempt to run it yourself.
 
 ## Rendering Environment
 

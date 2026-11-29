@@ -26,12 +26,24 @@ run_code: sales_by_region = df.groupby('region')['revenue'].sum().reset_index()
 create_table: variable_name="sales_by_region", title="Revenue by Region"
 ```
 
-### `create_chart(code, title, data_variable)`
-Create an Observable Plot chart visualization. See the `chart-creation` skill for detailed patterns and API reference.
+### `create_chart(title, data_variable, spec | code, appearance?)`
+Create a chart. Two ways to describe it — pass exactly one. See the `chart-creation` skill for when to use which and for Plot patterns.
 
-- `code`: JavaScript code that assigns to a `chart` variable (runs on frontend, not here)
+- `spec` (preferred for standard charts): `{mark, x, y, color?, aggregate?, sort?, horizontal?, facetX?, facetY?}`. The canvas draws it and the user can keep editing type, axes, series and sort in the chart dock without you.
+- `code`: JavaScript that assigns to a `chart` variable (runs on the frontend, not here), for charts the spec can't express.
+- `appearance` (optional, either way): `{x_label, y_label, format: percent|currency|compact, legend}` — applied on top of the chart, editable by the user, survives later edits. Use it instead of baking labels/formats into code.
 - `title`: display title for the chart header
-- `data_variable`: name of a DataFrame — its rows become the `DATA` array in JS
+- `data_variable`: name of a DataFrame — its rows become the `DATA` array / the spec's columns
+
+```
+# Example: an editable bar chart
+create_chart: title="Revenue by Region", data_variable="sales_by_region",
+              spec={"mark": "bar", "x": "region", "y": "revenue", "sort": "descending"},
+              appearance={"format": "currency"}
+```
+
+### `edit_chart(node_id, spec | code | title | data_variable | appearance)`
+Change an existing chart. Read it first with `op.canvas.get(node_id)`: `mode` is `spec` (the user built it, or you did, with a spec — pass a whole new `spec`), `code` (pass new `code`, or a `spec` to make it user-editable), or `blank`. Never pass `spec` and `code` together. For labels, number format or the legend pass `appearance`, not new code — the user's own appearance settings live there.
 
 ### `create_text(content, title)`
 Add a plain text node for labels, annotations, summaries, and insights. Can overlap other nodes to act as a label.
